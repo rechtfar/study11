@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlashStudy</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f4; --bg3: #ececea;
+    --text: #1a1a18; --text2: #6b6b68; --text3: #9a9a96;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --radius: 8px; --radius-lg: 12px;
+    --green: #16a34a; --green-bg: #dcfce7; --green-border: rgba(22,163,74,0.3);
+    --amber: #d97706; --amber-bg: #fef3c7; --amber-border: rgba(217,119,6,0.3);
+    --red:   #dc2626; --red-bg:   #fee2e2; --red-border:   rgba(220,38,38,0.3);
+    --blue:  #2563eb; --blue-bg:  #dbeafe; --blue-border:  rgba(37,99,235,0.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --bg2: #2c2c2e; --bg3: #3a3a3c;
+      --text: #f5f5f0; --text2: #a0a09a; --text3: #6b6b68;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --green: #4ade80; --green-bg: rgba(74,222,128,0.12); --green-border: rgba(74,222,128,0.3);
+      --amber: #fbbf24; --amber-bg: rgba(251,191,36,0.12); --amber-border: rgba(251,191,36,0.3);
+      --red:   #f87171; --red-bg:   rgba(248,113,113,0.12); --red-border:  rgba(248,113,113,0.3);
+      --blue:  #60a5fa; --blue-bg:  rgba(96,165,250,0.12);  --blue-border: rgba(96,165,250,0.25);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 20px 16px 60px; font-size: 15px; line-height: 1.5; }
+  #app { width: 100%; max-width: 560px; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  h2 { font-size: 17px; font-weight: 600; }
+  .sub { font-size: 13px; color: var(--text2); }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .card-shaded { background: var(--bg2); border-radius: var(--radius-lg); padding: 20px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: transparent; color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background 0.12s, opacity 0.12s, transform 0.08s; white-space: nowrap; }
+  .btn:hover { background: var(--bg2); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--text); color: var(--bg); border: none; }
+  .btn-primary:hover { opacity: 0.88; background: var(--text); }
+  .btn-full { width: 100%; padding: 14px; font-size: 15px; }
+  .btn-easy   { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .btn-medium { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .btn-hard   { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border);   }
+  .btn-danger { color: var(--red); border-color: var(--red-border); }
+  .btn-danger:hover { background: var(--red-bg); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .stat-box { background: var(--bg2); padding: 14px 16px; border-radius: var(--radius); }
+  .stat-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .stat-value { font-size: 24px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .tag { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 4px; background: var(--blue-bg); color: var(--blue); border: 0.5px solid var(--blue-border); }
+  .tag-pill { padding: 7px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: transparent; color: var(--text); font-family: inherit; transition: background 0.12s; }
+  .tag-pill.active { background: var(--text); color: var(--bg); }
+  .tag-pill:hover:not(.active) { background: var(--bg2); }
+  .tags-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  input, textarea { font-family: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 10px 12px; width: 100%; outline: none; transition: border-color 0.15s; }
+  input:focus, textarea:focus { border-color: var(--text); }
+  textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+  label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .field { display: flex; flex-direction: column; }
+  .error { font-size: 13px; color: var(--red); }
+  .timer-track { height: 5px; border-radius: 3px; background: var(--bg3); overflow: hidden; margin-bottom: 6px; }
+  .timer-bar { height: 100%; border-radius: 3px; transition: width 1s linear, background 0.5s; }
+  .section-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .info-box { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .progress-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; }
+  .center { text-align: center; }
+  .muted { color: var(--text2); }
+  .small { font-size: 12px; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ═══ MCQ styles (from v2 — unchanged) ═══════════════════════ */
+  .alert { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; text-align: center; }
+  .alert-success { background: var(--green-bg); color: var(--green); border: 0.5px solid var(--green-border); }
+  .alert-warning { background: var(--amber-bg); color: var(--amber); border: 0.5px solid var(--amber-border); }
+  .badge-mcq { display:inline-block; font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:4px; background:var(--blue-bg); color:var(--blue); border:0.5px solid var(--blue-border); }
+  .type-btn { padding:8px 16px; border-radius:var(--radius); border:0.5px solid var(--border2); background:transparent; color:var(--text2); font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; transition:background .12s,color .12s; }
+  .type-btn.active { background:var(--text); color:var(--bg); border-color:transparent; }
+  .type-btn:not(.active):hover { background:var(--bg2); color:var(--text); }
+  .mcq-option { display:flex; align-items:center; gap:12px; width:100%; padding:12px 16px; border-radius:var(--radius); border:0.5px solid var(--border2); background:transparent; color:var(--text); font-size:14px; font-family:inherit; text-align:left; cursor:pointer; transition:background .1s,border-color .1s; }
+  .mcq-option:hover:not(.mcq-result) { background:var(--bg2); }
+  .mcq-checkbox { flex-shrink:0; width:20px; height:20px; border-radius:4px; border:0.5px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; transition:background .1s,border-color .1s; }
+  .mcq-option.mcq-selected { border-color:var(--blue); background:var(--blue-bg); color:var(--blue); }
+  .mcq-option.mcq-selected .mcq-checkbox { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .mcq-option.mcq-result { cursor:default; pointer-events:none; }
+  .mcq-option.res-correct-hit  { border-color:var(--green-border); background:var(--green-bg); color:var(--green); }
+  .mcq-option.res-correct-miss { border-color:var(--amber-border); background:var(--amber-bg); color:var(--amber); }
+  .mcq-option.res-wrong-picked { border-color:var(--red-border);   background:var(--red-bg);   color:var(--red);   }
+  .mcq-option.res-wrong-skip   { opacity:.42; }
+  .mcq-icon { flex-shrink:0; width:20px; font-size:14px; font-weight:700; text-align:center; }
+  .mcq-result-label { margin-left:auto; font-size:11px; opacity:.8; white-space:nowrap; }
+  .mcq-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--text2); }
+  .mcq-legend span { display:flex; align-items:center; gap:5px; }
+  .mcq-form-row { display:flex; align-items:center; gap:8px; }
+  .mcq-correct-toggle { flex-shrink:0; width:32px; height:32px; border-radius:var(--radius); border:0.5px solid var(--border2); background:transparent; color:var(--text2); font-size:14px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .1s,color .1s,border-color .1s; }
+  .mcq-correct-toggle.is-correct { background:var(--green-bg); color:var(--green); border-color:var(--green-border); }
+  .mcq-correct-toggle:not(.is-correct):hover { background:var(--bg2); }
+
+  /* ═══ [TEST NEW] Test Mode styles ════════════════════════════
+     All rules below are new additions for Test Mode.           */
+
+  /* Manual card picker rows in test setup */
+  .test-pick-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: var(--radius);
+    border: 0.5px solid var(--border); cursor: pointer;
+    transition: background .1s, border-color .1s;
+  }
+  .test-pick-row:hover { background: var(--bg2); }
+  .test-pick-row.selected { border-color: var(--blue); background: var(--blue-bg); }
+
+  /* Checkbox inside each picker row */
+  .test-pick-check {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 4px;
+    border: 0.5px solid var(--border2); display: flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .test-pick-row.selected .test-pick-check { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .test-pick-text { flex: 1; font-size: 13px; line-height: 1.4; color: var(--text); }
+  .test-pick-row.selected .test-pick-text { color: var(--blue); }
+
+  /* Scrollable card picker list */
+  .test-pick-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+
+  /* Test progress number display ("Question 3 / 10") */
+  .test-progress-num { font-size: 15px; font-weight: 600; }
+  .test-progress-sub { font-size: 12px; color: var(--text2); text-align: center; }
+
+  /* Overall test timer display */
+  .test-timer-display { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Results score circle area */
+  .test-score-big { font-size: 56px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+  .test-score-label { font-size: 21px; font-weight: 500; }
+
+  /* Per-question result row in results screen */
+  .test-result-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: var(--radius); border: 0.5px solid var(--border); }
+  .test-result-icon { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .test-result-icon.pass { background: var(--green-bg); color: var(--green); }
+  .test-result-icon.fail { background: var(--red-bg); color: var(--red); }
+  .test-result-body { flex: 1; min-width: 0; }
+  .test-result-q { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 3px; }
+  .test-result-ans { font-size: 12px; color: var(--text2); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  FlashStudy v3 — Test Mode
+//  Built on top of v2 (Flashcard + MCQ spaced repetition)
+//
+//  NEW IN THIS FILE (all marked [TEST NEW] or [TEST CHANGED]):
+//  [TEST NEW]     testConfig state fields
+//  [TEST NEW]     testSession state field
+//  [TEST NEW]     testTimerInterval + tickTestTimer + formatTestTime
+//  [TEST NEW]     openTestSetup, toggleManualCard, buildTestPool, shuffle
+//  [TEST NEW]     startTest — assembles question set, inits answers{}
+//  [TEST NEW]     currentTestAnswer, patchTestAnswer — answer helpers
+//  [TEST NEW]     revealTestAnswer — flashcard reveal in test mode
+//  [TEST NEW]     rateTestFlashcard — self-rate correct/incorrect
+//  [TEST NEW]     toggleTestOption — MCQ multi-select in test mode
+//  [TEST NEW]     submitTestMCQ — lock in MCQ answer, auto-validate
+//  [TEST NEW]     goTestNext, goTestPrev — test navigation
+//  [TEST NEW]     finishTest — score, weight update, results screen
+//  [TEST NEW]     exitTest — abandon test with confirmation
+//  [TEST NEW]     renderTestSetup, renderTestRun, renderTestResults
+//  [TEST NEW]     renderTestFlashcard, renderTestMCQ — question renderers
+//  [TEST CHANGED] render() — 3 new screen cases added
+//  [TEST CHANGED] renderHome() — "Start Test" button added
+//  [TEST CHANGED] HANDLERS — new entries for all test actions
+//  [TEST CHANGED] attachEvents() — new dynamic prefix handlers
+// ══════════════════════════════════════════════════════════════
+
+// ── Constants (unchanged) ─────────────────────────────────────
+const TIMER_SECS = 30;
+const WEIGHT = { easy: 1, medium: 5, hard: 15 };
+
+function genId() {
+  return Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+}
+
+// Weighted random for practice mode (unchanged)
+function weightedRandom(items) {
+  if (!items.length) return null;
+  const total = items.reduce((s, q) => s + (q.weight || 5), 0);
+  let r = Math.random() * total;
+  for (const q of items) { r -= (q.weight || 5); if (r <= 0) return q; }
+  return items[items.length - 1];
+}
+
+// ── Sample cards (unchanged from v2) ─────────────────────────
+const SAMPLES = [
+  { id: genId(), type: "flashcard", text: "What is the powerhouse of the cell?",   answer: "The mitochondria", tags: ["biology"],     weight: 5, timesAnswered: 0 },
+  { id: genId(), type: "flashcard", text: "What is 12 × 12?",                       answer: "144",              tags: ["math"],        weight: 5, timesAnswered: 0 },
+  { id: genId(), type: "flashcard", text: "Who wrote '1984'?",                       answer: "George Orwell",    tags: ["literature"],  weight: 5, timesAnswered: 0 },
+  { id: genId(), type: "flashcard", text: "What is the chemical symbol for gold?",  answer: "Au",               tags: ["chemistry"],   weight: 5, timesAnswered: 0 },
+  { id: genId(), type: "flashcard", text: "In what year did World War II end?",     answer: "1945",             tags: ["history"],     weight: 5, timesAnswered: 0 },
+  {
+    id: genId(), type: "mcq",
+    text: "Which of the following are prime numbers?",
+    answer: "", tags: ["math"], weight: 5, timesAnswered: 0,
+    options: [
+      { id: genId(), text: "2",  correct: true  },
+      { id: genId(), text: "3",  correct: true  },
+      { id: genId(), text: "4",  correct: false },
+      { id: genId(), text: "7",  correct: true  },
+      { id: genId(), text: "9",  correct: false },
+      { id: genId(), text: "11", correct: true  },
+    ],
+  },
+  {
+    id: genId(), type: "mcq",
+    text: "Which are JavaScript primitive data types?",
+    answer: "", tags: ["programming"], weight: 5, timesAnswered: 0,
+    options: [
+      { id: genId(), text: "String",    correct: true  },
+      { id: genId(), text: "Number",    correct: true  },
+      { id: genId(), text: "Boolean",   correct: true  },
+      { id: genId(), text: "Array",     correct: false },
+      { id: genId(), text: "Object",    correct: false },
+      { id: genId(), text: "undefined", correct: true  },
+    ],
+  },
+];
+
+// ── normalizeCard (unchanged from v2) ─────────────────────────
+function normalizeCard(card) {
+  return { type: "flashcard", options: [], ...card };
+}
+
+// ── localStorage helpers (unchanged from v2) ──────────────────
+function loadCards() {
+  try {
+    const raw2 = localStorage.getItem("flashstudy_cards_v2");
+    if (raw2) return JSON.parse(raw2).map(normalizeCard);
+    const raw1 = localStorage.getItem("flashstudy_cards_v1");
+    if (raw1) return JSON.parse(raw1).map(normalizeCard);
+    return SAMPLES;
+  } catch { return SAMPLES; }
+}
+function saveCards(cards) { localStorage.setItem("flashstudy_cards_v2", JSON.stringify(cards)); }
+function loadStats() {
+  try {
+    const raw = localStorage.getItem("flashstudy_stats_v1");
+    return raw ? JSON.parse(raw) : { total: 0, easy: 0, medium: 0, hard: 0 };
+  } catch { return { total: 0, easy: 0, medium: 0, hard: 0 }; }
+}
+function saveStats(stats) { localStorage.setItem("flashstudy_stats_v1", JSON.stringify(stats)); }
+
+// ══════════════════════════════════════════════════════════════
+//  State
+//  [TEST CHANGED] Two new top-level fields: testConfig, testSession
+// ══════════════════════════════════════════════════════════════
+let state = {
+  // ── Existing fields (unchanged) ────────────────────────────
+  cards:        loadCards(),
+  stats:        loadStats(),
+  screen:       "home",    // "home"|"practice"|"manage"|"form"|"testSetup"|"testRun"|"testResults"
+  filterTag:    "all",
+  currentCard:  null,
+  revealed:     false,
+  timer:        TIMER_SECS,
+  timerRunning: false,
+  expired:      false,
+  selectedOptions: [],
+  submitted:    false,
+  formId:       null,
+  formText:     "",
+  formAnswer:   "",
+  formTags:     "",
+  formError:    "",
+  deleteConfirm: null,
+  formType:     "flashcard",
+  formOptions:  [],
+
+  // ── [TEST NEW] Test configuration (persists between setup visits) ──
+  testConfig: {
+    timeLimit:     0,           // 0 = no limit; otherwise minutes (5/10/15/30)
+    questionMode:  "random",    // "random" | "manual"
+    questionCount: 10,          // used when questionMode = "random"
+    filterTag:     "all",       // tag filter for random pool
+    filterType:    "all",       // "all" | "flashcard" | "mcq"
+    manualSelected: [],         // card IDs chosen when questionMode = "manual"
+  },
+
+  // ── [TEST NEW] Active test session (null when no test running) ─
+  // Shape when active:
+  //   { id, questions[], answers{idx→answerObj}, currentIndex,
+  //     startTime, endTime, testTimer, testTimerRunning, completed }
+  // answerObj: { revealed, selectedOptions[], submitted, isCorrect }
+  testSession: null,
+};
+
+// ── Timer intervals ────────────────────────────────────────────
+let timerInterval     = null;  // practice per-question timer (unchanged)
+let testTimerInterval = null;  // [TEST NEW] overall test countdown
+
+const root = document.getElementById("app");
+
+function setState(partial) {
+  state = { ...state, ...partial };
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Practice timer (unchanged from v2)
+// ══════════════════════════════════════════════════════════════
+function tickTimer() {
+  if (!state.timerRunning) return;
+  if (state.timer <= 1) {
+    clearInterval(timerInterval);
+    const isMCQ = state.currentCard && state.currentCard.type === "mcq";
+    setState({ timer: 0, timerRunning: false, expired: true, revealed: true,
+               submitted: isMCQ ? true : state.submitted });
+  } else {
+    state.timer -= 1;
+    render();
+  }
+}
+function beginTimer() {
+  clearInterval(timerInterval);
+  state.timer = TIMER_SECS; state.timerRunning = true; state.expired = false;
+  timerInterval = setInterval(tickTimer, 1000);
+}
+function stopTimer() { clearInterval(timerInterval); state.timerRunning = false; }
+
+// ══════════════════════════════════════════════════════════════
+//  [TEST NEW] Test timer — overall countdown (separate from practice timer)
+// ══════════════════════════════════════════════════════════════
+
+// Formats seconds → "M:SS" for display (e.g. 307 → "5:07")
+function formatTestTime(secs) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// Ticks the overall test timer. Auto-finishes the test when it reaches 0.
+function tickTestTimer() {
+  if (!state.testSession || !state.testSession.testTimerRunning) return;
+  if (state.testSession.testTimer <= 1) {
+    clearInterval(testTimerInterval);
+    finishTest(true); // true = expired by timer
+    return;
+  }
+  // Direct mutation + render (same pattern as tickTimer) to avoid extra setState overhead
+  state.testSession = { ...state.testSession, testTimer: state.testSession.testTimer - 1 };
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Practice mode actions (unchanged from v2)
+// ══════════════════════════════════════════════════════════════
+function getPool() {
+  return state.filterTag === "all"
+    ? state.cards
+    : state.cards.filter(c => c.tags.includes(state.filterTag));
+}
+function nextCard(customPool) {
+  const pool = customPool || getPool();
+  if (!pool.length) return;
+  state.currentCard = weightedRandom(pool);
+  state.revealed = false; state.expired = false;
+  state.selectedOptions = []; state.submitted = false;
+  beginTimer(); render();
+}
+function startPractice() {
+  const pool = getPool(); if (!pool.length) return;
+  state.currentCard = weightedRandom(pool);
+  state.revealed = false; state.expired = false;
+  state.selectedOptions = []; state.submitted = false;
+  state.screen = "practice";
+  beginTimer(); render(); window.scrollTo(0, 0);
+}
+function revealAnswer()  { stopTimer(); setState({ revealed: true }); }
+function rateCard(rating) {
+  const newCards = state.cards.map(c =>
+    c.id === state.currentCard.id
+      ? { ...c, weight: WEIGHT[rating], timesAnswered: (c.timesAnswered || 0) + 1 }
+      : c
+  );
+  const ns = state.stats;
+  const newStats = { total: ns.total+1, easy: ns.easy+(rating==="easy"?1:0),
+                     medium: ns.medium+(rating==="medium"?1:0), hard: ns.hard+(rating==="hard"?1:0) };
+  saveCards(newCards); saveStats(newStats);
+  state.cards = newCards; state.stats = newStats;
+  nextCard();
+}
+function skipCard()     { nextCard(); }
+function exitPractice() { stopTimer(); setState({ screen: "home", currentCard: null }); window.scrollTo(0, 0); }
+
+// ── Practice MCQ (unchanged from v2) ─────────────────────────
+function toggleOption(optId) {
+  const already = state.selectedOptions.includes(optId);
+  setState({ selectedOptions: already ? state.selectedOptions.filter(id=>id!==optId) : [...state.selectedOptions, optId] });
+}
+function submitMCQ() { stopTimer(); setState({ submitted: true, revealed: true }); }
+
+// Core MCQ validation — reused by BOTH practice mode AND test mode
+function getMCQResult(card, selectedIds) {
+  const opts = card.options || [];
+  const outcomes = opts.map(opt => {
+    const sel = selectedIds.includes(opt.id);
+    if ( opt.correct &&  sel) return { ...opt, outcome: "correct-hit"  };
+    if ( opt.correct && !sel) return { ...opt, outcome: "correct-miss" };
+    if (!opt.correct &&  sel) return { ...opt, outcome: "wrong-picked" };
+    return                           { ...opt, outcome: "wrong-skip"   };
+  });
+  const correctTotal = opts.filter(o => o.correct).length;
+  const correctHit   = outcomes.filter(o => o.outcome === "correct-hit").length;
+  const wrongPicked  = outcomes.filter(o => o.outcome === "wrong-picked").length;
+  const perfect      = correctHit === correctTotal && wrongPicked === 0;
+  return { outcomes, correctTotal, correctHit, wrongPicked, perfect };
+}
+
+// ── Card management (unchanged from v2) ──────────────────────
+function openAdd() {
+  setState({ screen: "form", formId: null, formText: "", formAnswer: "", formTags: "", formError: "",
+             formType: "flashcard",
+             formOptions: [{ id: genId(), text: "", correct: false }, { id: genId(), text: "", correct: false }] });
+  window.scrollTo(0, 0);
+}
+function openEdit(card) {
+  setState({ screen: "form", formId: card.id, formText: card.text, formAnswer: card.answer,
+             formTags: card.tags.join(", "), formError: "",
+             formType: card.type || "flashcard",
+             formOptions: (card.options || []).map(o => ({ ...o })) });
+  window.scrollTo(0, 0);
+}
+function saveForm() {
+  if (!state.formText.trim()) { setState({ formError: "Question text is required." }); return; }
+  let cardData;
+  if (state.formType === "flashcard") {
+    if (!state.formAnswer.trim()) { setState({ formError: "Answer is required." }); return; }
+    cardData = { type: "flashcard", text: state.formText, answer: state.formAnswer, options: [] };
+  } else {
+    const validOpts = state.formOptions.filter(o => o.text.trim());
+    if (validOpts.length < 2) { setState({ formError: "Add at least 2 non-empty answer options." }); return; }
+    cardData = { type: "mcq", text: state.formText, answer: "", options: validOpts };
+  }
+  const tags = state.formTags.split(",").map(t => t.trim()).filter(Boolean);
+  let newCards;
+  if (state.formId) {
+    newCards = state.cards.map(c => c.id === state.formId ? { ...c, ...cardData, tags } : c);
+  } else {
+    newCards = [...state.cards, { id: genId(), weight: 5, timesAnswered: 0, tags, ...cardData }];
+  }
+  saveCards(newCards); state.cards = newCards;
+  setState({ screen: "manage", formId: null }); window.scrollTo(0, 0);
+}
+function deleteCard(id) {
+  if (state.deleteConfirm === id) {
+    const nc = state.cards.filter(c => c.id !== id);
+    saveCards(nc); setState({ cards: nc, deleteConfirm: null });
+  } else { setState({ deleteConfirm: id }); }
+}
+function resetProgress() {
+  if (!confirm("Reset all ratings and progress? Cards are kept.")) return;
+  const ns = { total: 0, easy: 0, medium: 0, hard: 0 };
+  const nc = state.cards.map(c => ({ ...c, weight: 5, timesAnswered: 0 }));
+  saveCards(nc); saveStats(ns); setState({ cards: nc, stats: ns });
+}
+function addFormOption() {
+  if (state.formOptions.length >= 10) return;
+  setState({ formOptions: [...state.formOptions, { id: genId(), text: "", correct: false }] });
+}
+function removeFormOption(optId) {
+  setState({ formOptions: state.formOptions.filter(o => o.id !== optId) });
+}
+function toggleFormOptionCorrect(optId) {
+  setState({ formOptions: state.formOptions.map(o => o.id === optId ? { ...o, correct: !o.correct } : o) });
+}
+function exportCards() {
+  const blob = new Blob([JSON.stringify(state.cards, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "flashcards.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+function importCards() {
+  const input = document.createElement("input"); input.type = "file"; input.accept = ".json";
+  input.onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const arr = JSON.parse(ev.target.result);
+        if (!Array.isArray(arr)) throw new Error();
+        const imported = arr.filter(q => q.text && (q.answer || q.type === "mcq"))
+          .map(q => normalizeCard({ id: genId(), weight: 5, timesAnswered: 0, ...q }));
+        if (!imported.length) { alert("No valid cards found."); return; }
+        const nc = [...state.cards, ...imported];
+        saveCards(nc); setState({ cards: nc });
+        alert(`Imported ${imported.length} card${imported.length !== 1 ? "s" : ""}!`);
+      } catch { alert("Invalid JSON file."); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+function goManage() { setState({ screen: "manage" }); window.scrollTo(0, 0); }
+function goHome()   { setState({ screen: "home"   }); window.scrollTo(0, 0); }
+
+// ══════════════════════════════════════════════════════════════
+//  [TEST NEW] Test Mode — setup, execution, results
+// ══════════════════════════════════════════════════════════════
+
+// Navigate to the test configuration screen
+function openTestSetup() { setState({ screen: "testSetup" }); window.scrollTo(0, 0); }
+
+// Toggle a card in/out of the manual selection list
+function toggleManualCard(cardId) {
+  const sel = state.testConfig.manualSelected;
+  setState({
+    testConfig: {
+      ...state.testConfig,
+      manualSelected: sel.includes(cardId)
+        ? sel.filter(id => id !== cardId)
+        : [...sel, cardId],
+    },
+  });
+}
+
+// Returns cards matching the current testConfig tag + type filters
+function buildTestPool() {
+  let pool = state.cards;
+  if (state.testConfig.filterTag  !== "all") pool = pool.filter(c => c.tags.includes(state.testConfig.filterTag));
+  if (state.testConfig.filterType !== "all") pool = pool.filter(c => c.type === state.testConfig.filterType);
+  return pool;
+}
+
+// Fisher-Yates shuffle — used to randomise question order
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Initialise the test session and navigate to the test screen.
+// Called when the user clicks "Start Test" on the setup screen.
+function startTest() {
+  let questions;
+
+  if (state.testConfig.questionMode === "manual") {
+    // Manual mode: use exactly the cards the user checked
+    questions = state.cards.filter(c => state.testConfig.manualSelected.includes(c.id));
+    if (!questions.length) { alert("Select at least one question."); return; }
+    questions = shuffle(questions); // still shuffle order
+  } else {
+    // Random mode: filter pool, cap count, shuffle
+    const pool = buildTestPool();
+    if (!pool.length) { alert("No questions match your filters."); return; }
+    const count = Math.min(state.testConfig.questionCount, pool.length);
+    questions = shuffle(pool).slice(0, count);
+  }
+
+  // Build the answers object — one entry per question index.
+  // Keyed by index (not card ID) so the same card can appear twice if needed.
+  const answers = {};
+  questions.forEach((_, idx) => {
+    answers[idx] = {
+      revealed:        false,  // flashcard: has the answer been shown?
+      selectedOptions: [],     // mcq: which options the user checked
+      submitted:       false,  // has the user locked in their answer?
+      isCorrect:       null,   // true | false | null (null = unanswered)
+    };
+  });
+
+  // Set up the overall test timer (convert minutes → seconds; null = no limit)
+  const timeLimitSecs = state.testConfig.timeLimit > 0
+    ? state.testConfig.timeLimit * 60
+    : null;
+
+  state.testSession = {
+    id:               genId(),
+    questions,
+    answers,
+    currentIndex:     0,
+    startTime:        Date.now(),
+    endTime:          null,
+    testTimer:        timeLimitSecs,         // null or remaining seconds
+    testTimerRunning: timeLimitSecs !== null, // true only if there's a limit
+    completed:        false,
+  };
+
+  // Start the countdown if a time limit was set
+  if (timeLimitSecs !== null) {
+    clearInterval(testTimerInterval);
+    testTimerInterval = setInterval(tickTestTimer, 1000);
+  }
+
+  setState({ screen: "testRun" });
+  window.scrollTo(0, 0);
+}
+
+// ── [TEST NEW] Answer helpers (operate on testSession.answers) ──
+
+// Shortcut: returns the answer object for the currently displayed question
+function currentTestAnswer() {
+  if (!state.testSession) return null;
+  return state.testSession.answers[state.testSession.currentIndex];
+}
+
+// Merges `patch` into the current question's answer object (immutably)
+function patchTestAnswer(patch) {
+  if (!state.testSession) return;
+  const idx = state.testSession.currentIndex;
+  state.testSession = {
+    ...state.testSession,
+    answers: {
+      ...state.testSession.answers,
+      [idx]: { ...state.testSession.answers[idx], ...patch },
+    },
+  };
+}
+
+// Flashcard in test mode: show the answer (does NOT stop the test timer)
+function revealTestAnswer() {
+  patchTestAnswer({ revealed: true });
+  render();
+}
+
+// Flashcard in test mode: user self-rates whether they got it right.
+// isCorrect: true | false
+function rateTestFlashcard(isCorrect) {
+  patchTestAnswer({ submitted: true, isCorrect });
+  render();
+}
+
+// MCQ in test mode: toggle one option's selected state (before submission)
+function toggleTestOption(optId) {
+  const ans = currentTestAnswer();
+  if (!ans || ans.submitted) return; // ignore if already submitted
+  const already = ans.selectedOptions.includes(optId);
+  patchTestAnswer({
+    selectedOptions: already
+      ? ans.selectedOptions.filter(id => id !== optId) // deselect
+      : [...ans.selectedOptions, optId],               // select
+  });
+  render();
+}
+
+// MCQ in test mode: lock in selections and auto-validate correctness.
+// Uses getMCQResult() — the same function used in practice mode.
+function submitTestMCQ() {
+  const ans = currentTestAnswer();
+  if (!ans || ans.submitted) return;
+  const card   = state.testSession.questions[state.testSession.currentIndex];
+  const result = getMCQResult(card, ans.selectedOptions); // reuse v2 logic
+  patchTestAnswer({ submitted: true, isCorrect: result.perfect });
+  render();
+}
+
+// ── [TEST NEW] Test navigation ────────────────────────────────
+
+function goTestNext() {
+  if (!state.testSession) return;
+  const { currentIndex, questions } = state.testSession;
+  if (currentIndex < questions.length - 1) {
+    state.testSession = { ...state.testSession, currentIndex: currentIndex + 1 };
+    render(); window.scrollTo(0, 0);
+  }
+}
+
+function goTestPrev() {
+  if (!state.testSession) return;
+  if (state.testSession.currentIndex > 0) {
+    state.testSession = { ...state.testSession, currentIndex: state.testSession.currentIndex - 1 };
+    render(); window.scrollTo(0, 0);
+  }
+}
+
+// ── [TEST NEW] Finish the test ────────────────────────────────
+// Called either by the user pressing "Finish Test" or by the timer expiring.
+// timerExpired: true skips the unanswered-questions confirmation.
+function finishTest(timerExpired = false) {
+  if (!state.testSession) return;
+
+  clearInterval(testTimerInterval); // stop the overall test countdown
+
+  const { questions, answers, startTime } = state.testSession;
+
+  // Count unanswered questions
+  const unanswered = questions.filter((_, i) => !answers[i].submitted).length;
+
+  // Ask for confirmation unless the timer forced the finish
+  if (!timerExpired && unanswered > 0) {
+    const msg = `${unanswered} question${unanswered !== 1 ? "s" : ""} not yet answered.\n\nThey will be marked incorrect. Finish anyway?`;
+    if (!confirm(msg)) return; // user chose to keep going
+  }
+
+  const endTime = Date.now();
+
+  // Mark every unanswered question as incorrect
+  const finalAnswers = { ...answers };
+  questions.forEach((_, idx) => {
+    if (!finalAnswers[idx].submitted) {
+      finalAnswers[idx] = { ...finalAnswers[idx], submitted: true, isCorrect: false };
+    }
+  });
+
+  // ── Update spaced repetition weights based on test performance ──
+  // Correct → weight drops to Easy (1)  → card appears less often
+  // Incorrect → weight rises to Hard (15) → card appears much more often
+  const updatedCards = state.cards.map(card => {
+    const idx = questions.findIndex(q => q.id === card.id);
+    if (idx === -1) return card; // card wasn't in this test
+    return {
+      ...card,
+      weight:        finalAnswers[idx].isCorrect ? WEIGHT.easy : WEIGHT.hard,
+      timesAnswered: (card.timesAnswered || 0) + 1,
+    };
+  });
+
+  saveCards(updatedCards);
+
+  // Finalise the session
+  state.testSession = {
+    ...state.testSession,
+    answers:          finalAnswers,
+    endTime,
+    testTimerRunning: false,
+    completed:        true,
+  };
+  state.cards = updatedCards;
+
+  setState({ screen: "testResults" });
+  window.scrollTo(0, 0);
+}
+
+// Abandon a running test with confirmation
+function exitTest() {
+  if (!confirm("Exit test? All progress for this session will be lost.")) return;
+  clearInterval(testTimerInterval);
+  setState({ screen: "home", testSession: null });
+  window.scrollTo(0, 0);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Render functions
+// ══════════════════════════════════════════════════════════════
+
+function renderHome() {
+  const pool    = getPool();
+  const allTags = [...new Set(state.cards.flatMap(c => c.tags))].filter(Boolean).sort();
+  const mastered  = state.cards.filter(c => c.weight === 1 && c.timesAnswered > 0).length;
+  const needsWork = state.cards.filter(c => c.weight === 15).length;
+  const mcqCount  = state.cards.filter(c => c.type === "mcq").length;
+  const { total, easy, medium, hard } = state.stats;
+  return `
+    <div class="col" style="gap:20px">
+      <div><h1>FlashStudy</h1><p class="sub">Spaced repetition · the smarter way to study</p></div>
+      <div class="grid-stats">
+        ${[["Total cards",state.cards.length,""],["Sessions",total,""],["Mastered",mastered,"color:var(--green)"],["Needs work",needsWork,"color:var(--red)"]]
+          .map(([l,v,s])=>`<div class="stat-box"><p class="stat-label">${l}</p><p class="stat-value" style="${s}">${v}</p></div>`).join("")}
+      </div>
+      ${allTags.length ? `<div><p class="section-label">Filter by tag</p><div class="tags-row">
+        ${["all",...allTags].map(t=>{
+          const n = t==="all" ? state.cards.length : state.cards.filter(c=>c.tags.includes(t)).length;
+          return `<button class="tag-pill ${state.filterTag===t?"active":""}" data-event="click" data-handler="setTag_${t}">${t==="all"?"All":t} (${n})</button>`;
+        }).join("")}
+      </div></div>` : ""}
+      <div class="col" style="gap:10px">
+        <!-- Practice mode button (unchanged) -->
+        <button class="btn btn-primary btn-full" data-event="click" data-handler="startPractice"
+                ${!pool.length?"disabled":""} style="${!pool.length?"opacity:.4":""}">
+          Start Practice — ${pool.length} card${pool.length!==1?"s":""}${state.filterTag!=="all"?" · "+state.filterTag:""}
+        </button>
+        <!-- [TEST CHANGED] Start Test button — new addition -->
+        <button class="btn btn-full" style="border-color:var(--border2)"
+                data-event="click" data-handler="openTestSetup"
+                ${!state.cards.length?"disabled":""}>
+          Take a Test — ${state.cards.length} card${state.cards.length!==1?"s":""} available
+        </button>
+        <div class="grid-2">
+          <button class="btn" data-event="click" data-handler="goManage">Manage Cards</button>
+          <button class="btn" data-event="click" data-handler="openAdd">+ Add Card</button>
+        </div>
+      </div>
+      ${total > 0 ? `<div class="info-box">
+        <p class="small muted" style="margin-bottom:10px">Session breakdown</p>
+        <div class="progress-bar" style="margin-bottom:10px">
+          ${easy>0?`<div style="flex:${easy};background:var(--green)"></div>`:""}
+          ${medium>0?`<div style="flex:${medium};background:var(--amber)"></div>`:""}
+          ${hard>0?`<div style="flex:${hard};background:var(--red)"></div>`:""}
+        </div>
+        <div class="row" style="gap:16px;font-size:12px">
+          <span style="color:var(--green)">Easy ${easy}</span>
+          <span style="color:var(--amber)">Medium ${medium}</span>
+          <span style="color:var(--red)">Hard ${hard}</span>
+          <button class="btn" style="margin-left:auto;padding:4px 10px;font-size:11px"
+                  data-event="click" data-handler="resetProgress">Reset</button>
+        </div>
+      </div>` : ""}
+      <div class="info-box">
+        <strong style="font-weight:600">Practice vs Test:</strong>
+        Practice uses spaced repetition with per-card difficulty ratings.
+        Test mode gives you a fixed set of questions with a score at the end.
+      </div>
+    </div>`;
+}
+
+// Practice screen (unchanged from v2)
+function renderPractice() {
+  const { currentCard: q, timer, expired, stats } = state;
+  if (!q || !getPool().length) {
+    return `<div class="col center" style="padding:40px 0">
+      <p class="muted" style="margin-bottom:16px">No cards to practice.</p>
+      <button class="btn" data-event="click" data-handler="exitPractice">← Go back</button>
+    </div>`;
+  }
+  const pct  = (timer / TIMER_SECS) * 100;
+  const tcol = timer > 15 ? "var(--green)" : timer > 7 ? "var(--amber)" : "var(--red)";
+  const header = `
+    <div class="row-between">
+      <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="exitPractice">← Exit</button>
+      <div class="row" style="gap:8px">
+        ${state.filterTag!=="all"?`<span class="tag">${state.filterTag}</span>`:""}
+        <span class="sub">${stats.total} answered</span>
+      </div>
+      <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="skipCard">Skip →</button>
+    </div>`;
+  const timerBar = `
+    <div>
+      <div class="timer-track"><div class="timer-bar" style="width:${pct}%;background:${tcol}"></div></div>
+      <div class="row-between small">
+        <span class="muted">Timer</span>
+        <span style="font-weight:600;color:${tcol}">${expired?"Time's up!":timer+"s"}</span>
+      </div>
+    </div>`;
+  const body = (q.type === "mcq") ? renderMCQPractice(q) : renderFlashcardPractice(q);
+  return `<div class="col" style="gap:16px">${header}${timerBar}${body}</div>`;
+}
+function renderFlashcardPractice(q) {
+  const { revealed, expired } = state;
+  return `
+    <div class="card" style="min-height:160px;display:flex;flex-direction:column;justify-content:center">
+      ${q.tags.length?`<div class="tags-row" style="margin-bottom:14px">${q.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`:""}
+      <p style="font-size:19px;font-weight:500;line-height:1.55;text-align:center">${escHtml(q.text)}</p>
+      ${q.timesAnswered>0?`<p class="small muted center" style="margin-top:14px">Studied ${q.timesAnswered}× · ${q.weight===1?"Easy":q.weight===15?"Hard":"Medium"} weight</p>`:""}
+    </div>
+    ${!revealed?`
+      <button class="btn btn-primary btn-full" style="padding:15px;font-size:15px" data-event="click" data-handler="revealAnswer">Show Answer</button>
+    `:`
+      <div class="card-shaded" style="text-align:center">
+        <p class="section-label" style="margin-bottom:10px">Answer</p>
+        <p style="font-size:19px;font-weight:500">${escHtml(q.answer)}</p>
+      </div>
+      ${expired?`<div class="alert alert-warning">Time's up — answer revealed automatically</div>`:""}
+      <p class="small muted center">How difficult was this for you?</p>
+      <div class="grid-3">
+        <button class="btn btn-easy   btn-full" data-event="click" data-handler="rateEasy">Easy</button>
+        <button class="btn btn-medium btn-full" data-event="click" data-handler="rateMedium">Medium</button>
+        <button class="btn btn-hard   btn-full" data-event="click" data-handler="rateHard">Hard</button>
+      </div>
+      <p class="small muted center">Easy → appears less often · Hard → appears much more often</p>
+    `}`;
+}
+function renderMCQPractice(q) {
+  const { selectedOptions, submitted, expired } = state;
+  const opts = q.options || [];
+  const questionCard = `
+    <div class="card" style="min-height:120px;display:flex;flex-direction:column;justify-content:center">
+      ${q.tags.length?`<div class="tags-row" style="margin-bottom:12px">${q.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`:""}
+      <div class="row" style="justify-content:center;gap:8px;margin-bottom:10px">
+        <span class="badge-mcq">Multiple choice</span><span class="small muted">Select all that apply</span>
+      </div>
+      <p style="font-size:19px;font-weight:500;line-height:1.55;text-align:center">${escHtml(q.text)}</p>
+      ${q.timesAnswered>0?`<p class="small muted center" style="margin-top:12px">Studied ${q.timesAnswered}× · ${q.weight===1?"Easy":q.weight===15?"Hard":"Medium"} weight</p>`:""}
+    </div>`;
+  if (!submitted) {
+    const optBtns = opts.map(opt=>{const isSel=selectedOptions.includes(opt.id);return `
+      <button class="mcq-option ${isSel?"mcq-selected":""}" data-event="click" data-handler="toggleOpt_${opt.id}">
+        <span class="mcq-checkbox">${isSel?"✓":""}</span><span>${escHtml(opt.text)}</span>
+      </button>`;}).join("");
+    return `${questionCard}<div class="col" style="gap:8px">${optBtns}</div>
+      <button class="btn btn-primary btn-full" style="padding:15px;font-size:15px" data-event="click" data-handler="submitMCQ">Submit Answer</button>`;
+  }
+  const result  = getMCQResult(q, selectedOptions);
+  const STYLES  = {"correct-hit":{cls:"res-correct-hit",icon:"✓",label:"Correct — selected"},"correct-miss":{cls:"res-correct-miss",icon:"○",label:"Correct — missed"},"wrong-picked":{cls:"res-wrong-picked",icon:"✗",label:"Incorrect — selected"},"wrong-skip":{cls:"res-wrong-skip",icon:" ",label:""}};
+  const rOpts   = result.outcomes.map(opt=>{const s=STYLES[opt.outcome];return `<div class="mcq-option mcq-result ${s.cls}"><span class="mcq-icon">${s.icon}</span><span style="flex:1">${escHtml(opt.text)}</span>${s.label?`<span class="mcq-result-label">${s.label}</span>`:""}</div>`;}).join("");
+  const summary = result.perfect
+    ? `<div class="alert alert-success">Perfect! All ${result.correctTotal} correct answer${result.correctTotal!==1?"s":""} selected.</div>`
+    : `<div class="alert alert-warning">${[result.correctTotal-result.correctHit>0?`${result.correctTotal-result.correctHit} correct answer${result.correctTotal-result.correctHit!==1?"s":""} missed`:"",result.wrongPicked>0?`${result.wrongPicked} wrong selection${result.wrongPicked!==1?"s":""}`:""]. filter(Boolean).join(" · ")}.</div>`;
+  return `${questionCard}${expired?`<div class="alert alert-warning">Time's up — answer submitted automatically</div>`:""}${summary}
+    <div class="col" style="gap:8px">${rOpts}</div>
+    <div class="mcq-legend">
+      <span><span style="color:var(--green);font-weight:700">✓</span> Correct, selected</span>
+      <span><span style="color:var(--amber);font-weight:700">○</span> Correct, missed</span>
+      <span><span style="color:var(--red);font-weight:700">✗</span> Wrong, selected</span>
+    </div>
+    <p class="small muted center">How difficult was this question?</p>
+    <div class="grid-3">
+      <button class="btn btn-easy   btn-full" data-event="click" data-handler="rateEasy">Easy</button>
+      <button class="btn btn-medium btn-full" data-event="click" data-handler="rateMedium">Medium</button>
+      <button class="btn btn-hard   btn-full" data-event="click" data-handler="rateHard">Hard</button>
+    </div>`;
+}
+
+// Manage screen (unchanged from v2)
+function renderManage() {
+  const { cards, deleteConfirm } = state;
+  return `
+    <div class="col" style="gap:16px">
+      <div class="row-between">
+        <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="goHome">← Back</button>
+        <h2>My Cards (${cards.length})</h2>
+        <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="openAdd">+ Add</button>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn" style="padding:6px 12px;font-size:12px" data-event="click" data-handler="exportCards">↓ Export JSON</button>
+        <button class="btn" style="padding:6px 12px;font-size:12px" data-event="click" data-handler="importCards">↑ Import JSON</button>
+      </div>
+      ${cards.length === 0 ? `
+        <div class="card" style="text-align:center;padding:40px">
+          <p class="muted" style="margin-bottom:16px">No cards yet.</p>
+          <button class="btn btn-primary" data-event="click" data-handler="openAdd">Add your first card</button>
+        </div>
+      ` : cards.map(c => `
+        <div class="card" style="display:flex;align-items:flex-start;gap:12px;padding:16px 20px">
+          <div style="flex:1;min-width:0">
+            <p style="font-weight:500;font-size:14px;margin-bottom:4px;line-height:1.4">${escHtml(c.text)}</p>
+            ${c.type==="mcq"
+              ?`<p class="muted" style="font-size:13px;margin-bottom:8px">${(c.options||[]).length} options · ${(c.options||[]).filter(o=>o.correct).length} correct</p>`
+              :`<p class="muted" style="font-size:13px;margin-bottom:${c.tags.length||c.timesAnswered>0?"8":"0"}px;line-height:1.4">${escHtml(c.answer)}</p>`}
+            <div class="tags-row">
+              ${c.type==="mcq"?`<span class="badge-mcq">MCQ</span>`:""}
+              ${c.tags.map(t=>`<span class="tag">${t}</span>`).join("")}
+              ${c.timesAnswered>0?`<span class="small muted">×${c.timesAnswered} studied</span>`:""}
+            </div>
+          </div>
+          <div class="col" style="gap:6px;flex-shrink:0">
+            <button class="btn" style="font-size:12px;padding:5px 10px" data-event="click" data-handler="editCard_${c.id}">Edit</button>
+            ${deleteConfirm===c.id
+              ?`<div class="row" style="gap:4px">
+                  <button class="btn btn-danger" style="font-size:11px;padding:4px 8px" data-event="click" data-handler="deleteCard_${c.id}">Yes</button>
+                  <button class="btn" style="font-size:11px;padding:4px 8px" data-event="click" data-handler="cancelDelete">No</button>
+                </div>`
+              :`<button class="btn btn-danger" style="font-size:12px;padding:5px 10px" data-event="click" data-handler="deleteCard_${c.id}">Delete</button>`}
+          </div>
+        </div>
+      `).join("")}
+    </div>`;
+}
+
+// Form screen (unchanged from v2)
+function renderForm() {
+  const editing = !!state.formId;
+  const isMCQ   = state.formType === "mcq";
+  const mcqBuilder = `
+    <div>
+      <label>Answer Options (${state.formOptions.length}/10)
+        <span style="font-weight:400;color:var(--text3)"> — click ○/✓ to toggle correct</span>
+      </label>
+      <div class="col" style="gap:8px;margin-top:8px">
+        ${state.formOptions.map((opt,idx)=>`
+          <div class="mcq-form-row">
+            <button class="mcq-correct-toggle ${opt.correct?"is-correct":""}"
+                    title="${opt.correct?"Mark as incorrect":"Mark as correct"}"
+                    data-event="click" data-handler="toggleOptCorrect_${opt.id}">${opt.correct?"✓":"○"}</button>
+            <input id="optText_${opt.id}" type="text" value="${escHtml(opt.text)}" placeholder="Option ${idx+1}" />
+            <button class="btn btn-danger" style="padding:6px 10px;font-size:13px;flex-shrink:0"
+                    ${state.formOptions.length<=2?"disabled":""}
+                    data-event="click" data-handler="removeOpt_${opt.id}">×</button>
+          </div>`).join("")}
+        ${state.formOptions.length<10
+          ?`<button class="btn" style="font-size:13px;align-self:flex-start" data-event="click" data-handler="addFormOption">+ Add Option</button>`
+          :`<p class="small muted">Maximum 10 options reached.</p>`}
+      </div>
+    </div>`;
+  return `
+    <div class="col" style="gap:20px;max-width:500px;margin:0 auto">
+      <div class="row-between">
+        <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="goManage">← Cancel</button>
+        <h2>${editing?"Edit Card":"New Card"}</h2>
+        <div style="width:72px"></div>
+      </div>
+      <div>
+        <label>Question Type</label>
+        <div class="row" style="gap:8px;margin-top:4px">
+          <button class="type-btn ${!isMCQ?"active":""}" data-event="click" data-handler="setFormTypeFlashcard">Flashcard</button>
+          <button class="type-btn ${isMCQ?"active":""}"  data-event="click" data-handler="setFormTypeMcq">Multiple Choice</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Question *</label>
+        <textarea id="formText" placeholder="What would you like to be tested on?" rows="3">${escHtml(state.formText)}</textarea>
+      </div>
+      ${!isMCQ?`
+        <div class="field">
+          <label>Answer *</label>
+          <textarea id="formAnswer" placeholder="The correct answer..." rows="2">${escHtml(state.formAnswer)}</textarea>
+        </div>`:mcqBuilder}
+      <div class="field">
+        <label>Tags — comma-separated (optional)</label>
+        <input id="formTags" value="${escHtml(state.formTags)}" placeholder="e.g. math, chapter-3, exam-prep" />
+      </div>
+      ${state.formError?`<p class="error">${state.formError}</p>`:""}
+      <button class="btn btn-primary btn-full" style="padding:13px;font-size:15px" data-event="click" data-handler="saveForm">
+        ${editing?"Save Changes":"Add Card"}
+      </button>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  [TEST NEW] Test screen renderers
+// ══════════════════════════════════════════════════════════════
+
+// Setup screen: configure time limit, question selection, filters
+function renderTestSetup() {
+  const { timeLimit, questionMode, questionCount, filterTag, filterType, manualSelected } = state.testConfig;
+  const pool    = buildTestPool();
+  const allTags = [...new Set(state.cards.flatMap(c => c.tags))].filter(Boolean).sort();
+
+  // Effective count: user's choice capped at available cards in pool
+  const effectiveCount = Math.min(questionCount, pool.length);
+
+  // Can the test start? Depends on mode
+  const canStart = questionMode === "random"
+    ? pool.length > 0
+    : manualSelected.length > 0;
+
+  const startLabel = questionMode === "random"
+    ? `Start Test — ${effectiveCount} question${effectiveCount!==1?"s":""}${timeLimit>0?` · ${timeLimit} min`:""}`
+    : `Start Test — ${manualSelected.length} question${manualSelected.length!==1?"s":""}${timeLimit>0?` · ${timeLimit} min`:""}`;
+
+  return `
+    <div class="col" style="gap:20px">
+      <div class="row-between">
+        <button class="btn" style="padding:7px 13px;font-size:13px" data-event="click" data-handler="goHome">← Back</button>
+        <h2>Test Setup</h2>
+        <div style="width:72px"></div>
+      </div>
+
+      <!-- ── Time limit ────────────────────────────────────── -->
+      <div>
+        <p class="section-label">Time Limit</p>
+        <div class="tags-row">
+          ${[[0,"No limit"],[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"]].map(([val,lbl])=>`
+            <button class="tag-pill ${timeLimit===val?"active":""}"
+                    data-event="click" data-handler="setTestTimeLimit_${val}">${lbl}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <!-- ── Question selection mode ───────────────────────── -->
+      <div>
+        <p class="section-label">Question Selection</p>
+        <div class="row" style="gap:8px;margin-bottom:14px">
+          <button class="type-btn ${questionMode==="random"?"active":""}"
+                  data-event="click" data-handler="setTestMode_random">Random</button>
+          <button class="type-btn ${questionMode==="manual"?"active":""}"
+                  data-event="click" data-handler="setTestMode_manual">Manual Pick</button>
+        </div>
+
+        ${questionMode === "random" ? `
+          <!-- Random mode: tag filter + type filter + count -->
+          <div class="col" style="gap:14px">
+            <div>
+              <label>Filter by Tag</label>
+              <div class="tags-row" style="margin-top:6px">
+                ${["all",...allTags].map(t=>`
+                  <button class="tag-pill ${filterTag===t?"active":""}"
+                          data-event="click" data-handler="setTestFilterTag_${t}">${t==="all"?"All tags":t}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div>
+              <label>Filter by Type</label>
+              <div class="tags-row" style="margin-top:6px">
+                ${[["all","All types"],["flashcard","Flashcard only"],["mcq","MCQ only"]].map(([v,l])=>`
+                  <button class="tag-pill ${filterType===v?"active":""}"
+                          data-event="click" data-handler="setTestFilterType_${v}">${l}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div>
+              <label>Number of Questions — ${pool.length} available after filters</label>
+              <div class="tags-row" style="margin-top:8px">
+                ${[5,10,20,50].filter(n=>n<=pool.length).map(n=>`
+                  <button class="tag-pill ${effectiveCount===n&&questionCount===n?"active":""}"
+                          data-event="click" data-handler="setTestQCount_${n}">${n}</button>
+                `).join("")}
+                ${pool.length>0?`
+                  <button class="tag-pill ${questionCount>=pool.length?"active":""}"
+                          data-event="click" data-handler="setTestQCount_${pool.length}">All (${pool.length})</button>`:""}
+              </div>
+              ${pool.length===0?`<p class="small" style="color:var(--red);margin-top:6px">No cards match the current filters.</p>`:""}
+            </div>
+          </div>
+        ` : `
+          <!-- Manual mode: scrollable card picker with select-all/none -->
+          <div>
+            <div class="row-between" style="margin-bottom:10px">
+              <span class="small muted">${manualSelected.length} of ${state.cards.length} selected</span>
+              <div class="row" style="gap:6px">
+                <button class="btn" style="padding:4px 10px;font-size:12px"
+                        data-event="click" data-handler="selectAllTestCards">Select all</button>
+                <button class="btn" style="padding:4px 10px;font-size:12px"
+                        data-event="click" data-handler="clearTestCards">Clear</button>
+              </div>
+            </div>
+            ${state.cards.length===0
+              ?`<p class="muted small">No cards yet.</p>`
+              :`<div class="test-pick-list">
+                  ${state.cards.map(c=>{
+                    const isSel = manualSelected.includes(c.id);
+                    return `<div class="test-pick-row ${isSel?"selected":""}"
+                                 data-event="click" data-handler="toggleManualCard_${c.id}">
+                      <span class="test-pick-check">${isSel?"✓":""}</span>
+                      <span class="test-pick-text">${escHtml(c.text)}</span>
+                      ${c.type==="mcq"?`<span class="badge-mcq" style="flex-shrink:0">MCQ</span>`:""}
+                    </div>`;
+                  }).join("")}
+                </div>`}
+          </div>
+        `}
+      </div>
+
+      <button class="btn btn-primary btn-full" style="padding:15px;font-size:16px"
+              data-event="click" data-handler="startTest" ${!canStart?"disabled":""}>
+        ${startLabel}
+      </button>
+    </div>`;
+}
+
+// Test execution screen — shows one question at a time with progress + timer
+function renderTestRun() {
+  if (!state.testSession) return renderHome();
+  const { questions, answers, currentIndex, testTimer, testTimerRunning } = state.testSession;
+  const card    = questions[currentIndex];
+  const ans     = answers[currentIndex];
+  const total   = questions.length;
+  const answered = Object.values(answers).filter(a => a.submitted).length;
+  const isLast  = currentIndex === total - 1;
+  const allDone = answered === total;
+
+  // Progress bar fills as questions are answered
+  const progPct = (answered / total) * 100;
+
+  // Test timer colour: green → amber → red as time runs out
+  const timerPct   = (testTimer !== null && state.testConfig.timeLimit > 0)
+    ? (testTimer / (state.testConfig.timeLimit * 60)) * 100
+    : 100;
+  const timerColor = testTimer === null ? "var(--text2)"
+    : testTimer > 300 ? "var(--green)"
+    : testTimer > 120 ? "var(--amber)"
+    : "var(--red)";
+
+  return `
+    <div class="col" style="gap:14px">
+      <!-- Header: exit · progress number · timer -->
+      <div class="row-between">
+        <button class="btn btn-danger" style="padding:7px 12px;font-size:13px"
+                data-event="click" data-handler="exitTest">✕ Exit</button>
+        <div style="text-align:center">
+          <p class="test-progress-num">Question ${currentIndex+1} / ${total}</p>
+          <p class="test-progress-sub">${answered} answered</p>
+        </div>
+        ${testTimer !== null
+          ? `<div style="text-align:right">
+               <p class="test-timer-display" style="color:${timerColor}">${formatTestTime(testTimer)}</p>
+               <p class="small muted">remaining</p>
+             </div>`
+          : `<div style="width:72px"></div>`}
+      </div>
+
+      <!-- Progress bars: questions answered + time remaining -->
+      <div class="col" style="gap:4px">
+        <div class="timer-track" title="Questions answered">
+          <div class="timer-bar" style="width:${progPct}%;background:var(--blue);transition:width .3s"></div>
+        </div>
+        ${testTimer !== null
+          ? `<div class="timer-track" title="Time remaining">
+               <div class="timer-bar" style="width:${timerPct}%;background:${timerColor}"></div>
+             </div>`
+          : ""}
+      </div>
+
+      <!-- Question body — flashcard or MCQ -->
+      ${card.type === "mcq"
+        ? renderTestMCQ(card, ans)
+        : renderTestFlashcard(card, ans)}
+
+      <!-- Navigation row -->
+      <div class="row-between" style="margin-top:4px">
+        <button class="btn" style="padding:10px 16px" data-event="click" data-handler="goTestPrev"
+                ${currentIndex===0?"disabled":""}>← Prev</button>
+
+        ${allDone
+          ? `<button class="btn btn-primary" style="padding:10px 22px;font-weight:600"
+                     data-event="click" data-handler="finishTest">Finish Test ✓</button>`
+          : `<button class="btn" style="padding:10px 16px" data-event="click" data-handler="goTestNext"
+                     ${isLast?"disabled":""}>Next →</button>`}
+      </div>
+
+      <!-- Early finish link (only show once at least one question is answered) -->
+      ${answered>0&&!allDone
+        ?`<button class="btn" style="font-size:12px;color:var(--text2);border:none;padding:4px;align-self:center"
+                  data-event="click" data-handler="finishTest">End test early</button>`:""}
+    </div>`;
+}
+
+// Renders a flashcard question inside the test
+function renderTestFlashcard(card, ans) {
+  return `
+    <div class="card" style="min-height:150px;display:flex;flex-direction:column;justify-content:center">
+      ${card.tags.length?`<div class="tags-row" style="margin-bottom:12px">${card.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`:""}
+      <p style="font-size:18px;font-weight:500;line-height:1.55;text-align:center">${escHtml(card.text)}</p>
+    </div>
+    ${!ans.revealed
+      ? `<button class="btn btn-primary btn-full" style="padding:14px;font-size:15px"
+                 data-event="click" data-handler="revealTestAnswer">Show Answer</button>`
+      : `<div class="card-shaded" style="text-align:center">
+           <p class="section-label" style="margin-bottom:10px">Answer</p>
+           <p style="font-size:18px;font-weight:500">${escHtml(card.answer)}</p>
+         </div>
+         ${!ans.submitted
+           ? `<p class="small muted center">Did you get it right?</p>
+              <div class="grid-2">
+                <button class="btn btn-easy btn-full" style="padding:13px"
+                        data-event="click" data-handler="rateTestCorrect">✓ Correct</button>
+                <button class="btn btn-hard btn-full" style="padding:13px"
+                        data-event="click" data-handler="rateTestIncorrect">✗ Incorrect</button>
+              </div>`
+           : `<div class="alert ${ans.isCorrect?"alert-success":"alert-warning"}">
+                ${ans.isCorrect ? "Marked as correct ✓" : "Marked as incorrect ✗"}
+              </div>`}`}`;
+}
+
+// Renders an MCQ question inside the test.
+// Before submit: interactive checkboxes.
+// After submit: colour-coded results (reuses getMCQResult + practice CSS).
+function renderTestMCQ(card, ans) {
+  const opts = card.options || [];
+
+  // ── Pre-submit ────────────────────────────────────────────
+  if (!ans.submitted) {
+    const optBtns = opts.map(opt => {
+      const isSel = ans.selectedOptions.includes(opt.id);
+      return `
+        <button class="mcq-option ${isSel?"mcq-selected":""}"
+                data-event="click" data-handler="toggleTestOpt_${opt.id}">
+          <span class="mcq-checkbox">${isSel?"✓":""}</span>
+          <span>${escHtml(opt.text)}</span>
+        </button>`;
+    }).join("");
+    return `
+      <div class="card" style="min-height:120px;display:flex;flex-direction:column;justify-content:center">
+        ${card.tags.length?`<div class="tags-row" style="margin-bottom:12px">${card.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`:""}
+        <div class="row" style="justify-content:center;gap:8px;margin-bottom:10px">
+          <span class="badge-mcq">Multiple choice</span>
+          <span class="small muted">Select all that apply</span>
+        </div>
+        <p style="font-size:18px;font-weight:500;line-height:1.55;text-align:center">${escHtml(card.text)}</p>
+      </div>
+      <div class="col" style="gap:8px">${optBtns}</div>
+      <button class="btn btn-primary btn-full" style="padding:14px;font-size:15px"
+              data-event="click" data-handler="submitTestMCQ">Submit Answer</button>`;
+  }
+
+  // ── Post-submit: colour-coded result view ────────────────
+  const result = getMCQResult(card, ans.selectedOptions); // validate against correct flags
+  const STYLES = {
+    "correct-hit":  { cls: "res-correct-hit",  icon: "✓", label: "Correct — selected"   },
+    "correct-miss": { cls: "res-correct-miss",  icon: "○", label: "Correct — missed"     },
+    "wrong-picked": { cls: "res-wrong-picked",  icon: "✗", label: "Incorrect — selected" },
+    "wrong-skip":   { cls: "res-wrong-skip",    icon: " ", label: ""                      },
+  };
+  const rOpts = result.outcomes.map(opt => {
+    const s = STYLES[opt.outcome];
+    return `<div class="mcq-option mcq-result ${s.cls}">
+      <span class="mcq-icon">${s.icon}</span>
+      <span style="flex:1">${escHtml(opt.text)}</span>
+      ${s.label?`<span class="mcq-result-label">${s.label}</span>`:""}
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="card" style="min-height:100px;display:flex;flex-direction:column;justify-content:center">
+      ${card.tags.length?`<div class="tags-row" style="margin-bottom:12px">${card.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`:""}
+      <p style="font-size:18px;font-weight:500;line-height:1.55;text-align:center">${escHtml(card.text)}</p>
+    </div>
+    <div class="alert ${ans.isCorrect?"alert-success":"alert-warning"}">
+      ${ans.isCorrect?"Perfect — all correct answers selected.":"Not quite right."}
+    </div>
+    <div class="col" style="gap:8px">${rOpts}</div>
+    <div class="mcq-legend">
+      <span><span style="color:var(--green);font-weight:700">✓</span> Correct, selected</span>
+      <span><span style="color:var(--amber);font-weight:700">○</span> Correct, missed</span>
+      <span><span style="color:var(--red);font-weight:700">✗</span> Wrong, selected</span>
+    </div>`;
+}
+
+// Results screen: score, time, per-question breakdown
+function renderTestResults() {
+  if (!state.testSession) return renderHome();
+  const { questions, answers, startTime, endTime } = state.testSession;
+
+  const correct = Object.values(answers).filter(a => a.isCorrect).length;
+  const total   = questions.length;
+  const pct     = Math.round((correct / total) * 100);
+
+  // Time taken
+  const ms      = (endTime || Date.now()) - startTime;
+  const secs    = Math.floor(ms / 1000);
+  const mins    = Math.floor(secs / 60);
+  const remSecs = secs % 60;
+  const timeStr = mins > 0 ? `${mins}m ${remSecs}s` : `${remSecs}s`;
+
+  // Grade label + colour
+  const [grade, gradeColor] =
+    pct >= 90 ? ["Excellent",  "var(--green)"] :
+    pct >= 75 ? ["Good",       "var(--blue)"]  :
+    pct >= 60 ? ["Passing",    "var(--amber)"] :
+                ["Needs work", "var(--red)"];
+
+  return `
+    <div class="col" style="gap:20px">
+      <!-- Header -->
+      <div class="center">
+        <h1 style="margin-bottom:4px">Test Complete</h1>
+        <p class="sub">${total} questions · ${timeStr}</p>
+      </div>
+
+      <!-- Big score -->
+      <div class="card" style="text-align:center;padding:28px 20px">
+        <p class="test-score-big" style="color:${gradeColor}">${pct}%</p>
+        <p class="test-score-label">${correct} / ${total} correct</p>
+        <p style="font-size:14px;color:${gradeColor};margin-top:6px;font-weight:500">${grade}</p>
+      </div>
+
+      <!-- Summary stats -->
+      <div class="grid-stats">
+        <div class="stat-box"><p class="stat-label">Correct</p><p class="stat-value" style="color:var(--green)">${correct}</p></div>
+        <div class="stat-box"><p class="stat-label">Incorrect</p><p class="stat-value" style="color:var(--red)">${total-correct}</p></div>
+        <div class="stat-box"><p class="stat-label">Time taken</p><p class="stat-value" style="font-size:18px">${timeStr}</p></div>
+      </div>
+
+      <!-- Weight update notice -->
+      <div class="info-box">
+        <strong style="font-weight:600">Spaced repetition updated:</strong>
+        Correct answers → Easy weight (appear less).
+        Incorrect answers → Hard weight (appear more in practice).
+      </div>
+
+      <!-- Per-question breakdown -->
+      <div>
+        <p class="section-label">Question Breakdown</p>
+        <div class="col" style="gap:6px">
+          ${questions.map((card, idx) => {
+            const ans       = answers[idx];
+            const isCorrect = ans.isCorrect;
+            // For incorrect answers: show what the correct answer was
+            let correctNote = "";
+            if (!isCorrect) {
+              if (card.type === "flashcard") {
+                correctNote = `<p class="test-result-ans">Answer: ${escHtml(card.answer)}</p>`;
+              } else {
+                const correctOpts = (card.options||[]).filter(o=>o.correct).map(o=>o.text).join(", ");
+                correctNote = `<p class="test-result-ans">Correct: ${escHtml(correctOpts)}</p>`;
+              }
+            }
+            return `
+              <div class="test-result-row">
+                <span class="test-result-icon ${isCorrect?"pass":"fail"}">${isCorrect?"✓":"✗"}</span>
+                <div class="test-result-body">
+                  <p class="test-result-q">${escHtml(card.text)}</p>
+                  ${correctNote}
+                </div>
+                ${card.type==="mcq"?`<span class="badge-mcq" style="flex-shrink:0">MCQ</span>`:""}
+              </div>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="grid-2">
+        <button class="btn"          data-event="click" data-handler="goHome">← Home</button>
+        <button class="btn btn-primary" data-event="click" data-handler="openTestSetup">New Test →</button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Routing
+//  [TEST CHANGED] Three new screen cases added
+// ══════════════════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function render() {
+  let html = "";
+  if      (state.screen === "home")        html = renderHome();
+  else if (state.screen === "practice")    html = renderPractice();
+  else if (state.screen === "manage")      html = renderManage();
+  else if (state.screen === "form")        html = renderForm();
+  // [TEST NEW] Three new screens:
+  else if (state.screen === "testSetup")   html = renderTestSetup();
+  else if (state.screen === "testRun")     html = renderTestRun();
+  else if (state.screen === "testResults") html = renderTestResults();
+  root.innerHTML = html;
+  attachEvents();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Event delegation
+//  [TEST CHANGED] Extended with test handlers and dynamic prefixes
+// ══════════════════════════════════════════════════════════════
+const HANDLERS = {
+  // ── Practice (unchanged) ──
+  startPractice, exitPractice, skipCard, revealAnswer,
+  rateEasy:   () => rateCard("easy"),
+  rateMedium: () => rateCard("medium"),
+  rateHard:   () => rateCard("hard"),
+  submitMCQ,
+  // ── Card management (unchanged) ──
+  openAdd, goManage, goHome, saveForm,
+  exportCards, importCards, resetProgress,
+  cancelDelete:          () => setState({ deleteConfirm: null }),
+  setFormTypeFlashcard:  () => setState({ formType: "flashcard" }),
+  setFormTypeMcq:        () => setState({
+    formType: "mcq",
+    formOptions: state.formOptions.length >= 2
+      ? state.formOptions
+      : [{ id: genId(), text: "", correct: false }, { id: genId(), text: "", correct: false }],
+  }),
+  addFormOption,
+  // ── [TEST NEW] Test mode handlers ──
+  openTestSetup,
+  startTest,
+  exitTest,
+  goTestNext,
+  goTestPrev,
+  finishTest:         () => finishTest(false),
+  revealTestAnswer,
+  rateTestCorrect:    () => rateTestFlashcard(true),
+  rateTestIncorrect:  () => rateTestFlashcard(false),
+  submitTestMCQ,
+  // Select / deselect all cards in manual picker
+  selectAllTestCards: () => setState({ testConfig: { ...state.testConfig, manualSelected: state.cards.map(c => c.id) } }),
+  clearTestCards:     () => setState({ testConfig: { ...state.testConfig, manualSelected: [] } }),
+};
+
+function readFormInputs() {
+  const t  = document.getElementById("formText");
+  const a  = document.getElementById("formAnswer");
+  const tg = document.getElementById("formTags");
+  if (t)  state.formText   = t.value;
+  if (a)  state.formAnswer = a.value;
+  if (tg) state.formTags   = tg.value;
+  if (state.formType === "mcq") {
+    state.formOptions = state.formOptions.map(opt => {
+      const el = document.getElementById("optText_" + opt.id);
+      return el ? { ...opt, text: el.value } : opt;
+    });
+  }
+}
+
+function attachEvents() {
+  root.querySelectorAll("[data-event]").forEach(el => {
+    const event   = el.getAttribute("data-event");
+    const handler = el.getAttribute("data-handler");
+    el.addEventListener(event, () => {
+      if (state.screen === "form") readFormInputs();
+      if (HANDLERS[handler]) { HANDLERS[handler](); return; }
+
+      // ── Dynamic prefix handlers (practice + manage, unchanged) ──
+      if (handler.startsWith("setTag_"))            { setState({ filterTag: handler.slice(7) }); return; }
+      if (handler.startsWith("editCard_"))          { const c = state.cards.find(c=>c.id===handler.slice(9)); if(c) openEdit(c); return; }
+      if (handler.startsWith("deleteCard_"))        { deleteCard(handler.slice(11)); return; }
+      if (handler.startsWith("toggleOpt_"))         { toggleOption(handler.slice(10)); return; }
+      if (handler.startsWith("toggleOptCorrect_"))  { toggleFormOptionCorrect(handler.slice(17)); return; }
+      if (handler.startsWith("removeOpt_"))         { removeFormOption(handler.slice(10)); return; }
+
+      // ── [TEST NEW] Dynamic prefix handlers for test mode ──
+
+      // Test setup: time limit selector (value after "_" is minutes)
+      if (handler.startsWith("setTestTimeLimit_")) {
+        setState({ testConfig: { ...state.testConfig, timeLimit: parseInt(handler.slice(16)) } }); return;
+      }
+      // Test setup: switch between random and manual modes
+      if (handler.startsWith("setTestMode_")) {
+        setState({ testConfig: { ...state.testConfig, questionMode: handler.slice(12) } }); return;
+      }
+      // Test setup: tag filter for random pool
+      if (handler.startsWith("setTestFilterTag_")) {
+        setState({ testConfig: { ...state.testConfig, filterTag: handler.slice(17) } }); return;
+      }
+      // Test setup: type filter for random pool
+      if (handler.startsWith("setTestFilterType_")) {
+        setState({ testConfig: { ...state.testConfig, filterType: handler.slice(18) } }); return;
+      }
+      // Test setup: question count quick-pick buttons
+      if (handler.startsWith("setTestQCount_")) {
+        setState({ testConfig: { ...state.testConfig, questionCount: parseInt(handler.slice(14)) } }); return;
+      }
+      // Test setup: manual card picker — toggle one card in/out
+      if (handler.startsWith("toggleManualCard_")) {
+        toggleManualCard(handler.slice(17)); return;
+      }
+      // Test run: MCQ option toggle (separate from practice mode's toggleOpt_)
+      if (handler.startsWith("toggleTestOpt_")) {
+        toggleTestOption(handler.slice(14)); return;
+      }
+    });
+  });
+}
+
+render(); // boot
+</script>
+</body>
+</html>
